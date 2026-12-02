@@ -38,7 +38,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 import fr.lordfinn.crazyphone.Crazyphone;
-//? if neoforge || legacyforge {
+//? if neoforge || legacyforge || (fabric && >=1.20.5) {
 import fr.lordfinn.crazyphone.voicechat.SvcCallBridge;
 //?}
 import fr.lordfinn.crazyphone.voicechat.VoicechatIntegration;
@@ -85,16 +85,19 @@ public record VoiceMessageStopPacket() implements CustomPacketPayload {
     }
     //?}
 
-    //? if neoforge || legacyforge {
+    //? if neoforge || legacyforge || (fabric && >=1.20.5) {
     private static void handle(ServerPlayer player) {
         if (!VoicechatIntegration.isAvailable())
             return;
-        SvcCallBridge.stopVoiceMessagePlayback(player);
+        try {
+            SvcCallBridge.stopVoiceMessagePlayback(player);
+        } catch (RuntimeException ignored) {
+            // Stopping is best effort: the clip ends on its own anyway, never worth breaking the handler.
+        }
     }
     //?}
-    //? if fabric {
-    /*// SvcCallBridge isn't ported on Fabric this pass - see build.fabric.gradle.kts's note - so a stop
-    // request is a deliberate no-op rather than a half-wired call.
+    //? if fabric && <1.20.5 {
+    /*// 1.20.1-fabric's walking-skeleton scope has no SvcCallBridge at all, so a stop request stays a no-op there.
     private static void handle(ServerPlayer player) {
     }
     *///?}
