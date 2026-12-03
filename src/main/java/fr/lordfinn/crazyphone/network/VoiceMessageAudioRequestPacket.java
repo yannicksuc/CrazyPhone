@@ -42,12 +42,15 @@ import fr.lordfinn.crazyphone.Crazyphone;
 import fr.lordfinn.crazyphone.data.ConversationSavedData;
 import fr.lordfinn.crazyphone.procedures.GetCrazyPhoneNumberFromMainHandProcedure;
 import fr.lordfinn.crazyphone.utils.CrazyPhoneHelper;
-//? if neoforge || legacyforge {
+//? if neoforge || legacyforge || (fabric && >=1.20.5) {
 import fr.lordfinn.crazyphone.voicechat.SvcCallBridge;
 //?}
 import fr.lordfinn.crazyphone.voicechat.VoicechatIntegration;
 
 import java.util.UUID;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Client -> server: "play this voice message for me" - sent ONLY when the recipient clicks the play widget,
@@ -103,10 +106,17 @@ public record VoiceMessageAudioRequestPacket(UUID voiceMessageId, float speed, i
     }
     //?}
 
-    //? if neoforge || legacyforge {
+    private static final Logger LOGGER = LoggerFactory.getLogger("crazyphone");
+
+    // Fabric used to compile a no-op here ("SvcCallBridge isn't ported on Fabric") long after SvcCallBridge
+    // was ported for calls, so every voice message stayed silent on Fabric with nothing in the log. Every
+    // loader that has the call system now runs the same real playback path.
+    //? if neoforge || legacyforge || (fabric && >=1.20.5) {
     private static void handle(ServerPlayer player, UUID voiceMessageId, float speedIn, int startTick) {
-        if (!VoicechatIntegration.isAvailable())
+        if (!VoicechatIntegration.isAvailable()) {
+            LOGGER.info("Voice message playback skipped for {}: Simple Voice Chat integration unavailable", player.getName().getString());
             return;
+        }
 
         Level world = player.level();
         ConversationSavedData.VoiceAudioEntry entry = ConversationSavedData.get(world).getVoiceAudio(voiceMessageId);
@@ -128,13 +138,20 @@ public record VoiceMessageAudioRequestPacket(UUID voiceMessageId, float speed, i
         // Changing speed mid-playback (or replaying from a seek point) always supersedes whatever this
         // player already has playing - without stopping it first the old and new AudioPlayer would
         // overlap and play simultaneously until the old one finishes on its own.
-        SvcCallBridge.stopVoiceMessagePlayback(player);
-        SvcCallBridge.playAudioToPlayer(player, padToFrameBoundary(toPlay));
+        // Guard: a failure inside SVC must never escape into the packet handler (NeoForge disconnects the
+        // player on an exception there), and a playback that cannot start must leave a trace in the log
+        // instead of the silent "nothing happens" this used to be.
+        try {
+            SvcCallBridge.stopVoiceMessagePlayback(player);
+            if (!SvcCallBridge.playAudioToPlayer(player, padToFrameBoundary(toPlay)))
+                LOGGER.info("Voice message playback not started for {}: not connected to Simple Voice Chat", player.getName().getString());
+        } catch (RuntimeException e) {
+            LOGGER.warn("Voice message playback failed for {}", player.getName().getString(), e);
+        }
     }
     //?}
-    //? if fabric {
-    /*// SvcCallBridge (server-side audio playback via SVC) isn't ported on Fabric this pass - see
-    // build.fabric.gradle.kts's note - so a play request is a deliberate no-op rather than a half-wired call.
+    //? if fabric && <1.20.5 {
+    /*// 1.20.1-fabric's walking-skeleton scope has no SvcCallBridge at all, so a play request stays a no-op there.
     private static void handle(ServerPlayer player, UUID voiceMessageId, float speedIn, int startTick) {
     }
     *///?}
