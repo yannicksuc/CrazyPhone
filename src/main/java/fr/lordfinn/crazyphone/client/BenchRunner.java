@@ -178,6 +178,26 @@ public final class BenchRunner {
         REPORT.add("shot " + file);
     }
 
+    /** Issue #6: the contact info screen's default preview must belong to no real account (or Figura and the like
+     * dress it with a stranger's avatar) and must still wear the game's own Steve / Alex skin. */
+    private static String previewProfilesCheck() {
+        StringBuilder problems = new StringBuilder();
+        for (boolean alex : new boolean[]{false, true}) {
+            java.util.UUID id = FakePlayerPreview.defaultPreviewUuid(alex);
+            String expected = alex ? "alex" : "steve";
+            if (id.version() == 4)
+                problems.append(expected).append(" is a version 4 (real account) UUID; ");
+            //? if legacyforge {
+            /*String skin = net.minecraft.client.resources.DefaultPlayerSkin.getDefaultSkin(id).toString();
+            *///?} else {
+            String skin = net.minecraft.client.resources.DefaultPlayerSkin.get(id).toString();
+            //?}
+            if (!skin.contains("/" + expected))
+                problems.append(expected).append(" preview wears ").append(skin).append("; ");
+        }
+        return problems.length() == 0 ? "ok" : "FAILED: " + problems;
+    }
+
     private static void finish(Minecraft mc) {
         done = true;
         devMouse = null;
@@ -189,6 +209,7 @@ public final class BenchRunner {
         *///?}
         REPORT.add("hook fake mouse: " + (devMouseHookRan ? "ran" : "DID NOT RUN"));
         REPORT.add("zoom cursor: " + (CursorEffects.devZoomCursorCreated() ? "created" : "NOT CREATED"));
+        REPORT.add("preview profiles: " + previewProfilesCheck());
         REPORT.add("done");
         try {
             Path dir = mc.gameDirectory.toPath().resolve("screenshots");

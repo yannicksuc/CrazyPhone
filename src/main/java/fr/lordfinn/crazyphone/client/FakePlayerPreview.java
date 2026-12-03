@@ -7,6 +7,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 
 /**
  * A synthetic Player built purely for a 3D preview (never actually simulated by a server - see
@@ -26,6 +28,31 @@ public final class FakePlayerPreview {
     private static boolean lookupFailed;
 
     private FakePlayerPreview() {
+    }
+
+    /** Steve (index 0) and Alex (index 1) UUIDs for the default preview, found once. */
+    private static final UUID[] DEFAULT_PREVIEW_UUIDS = new UUID[2];
+
+    /**
+     * UUID of the default preview player (contact info screen before a number is found): an account that does not
+     * exist, whose vanilla default skin is Steve ({@code alex} false) or Alex. The preview used to borrow the REAL
+     * Mojang accounts named "Steve" and "Alex", so every mod that dresses a player from its UUID (Figura avatars,
+     * capes...) dressed the preview with whatever those two strangers had uploaded (issue #6). These are
+     * name-based (version 3) UUIDs, a kind Mojang never gives to an account (real ones are version 4), so nothing
+     * can ever be attached to them. The game picks the default skin from the UUID's hash, the same way from 1.20.1 to
+     * 26.x (javap-checked): 18 skins, hash mod 18, slim Alex = 0, wide Steve = 15. The bench checks the result.
+     */
+    public static synchronized UUID defaultPreviewUuid(boolean alex) {
+        int slot = alex ? 1 : 0;
+        if (DEFAULT_PREVIEW_UUIDS[slot] == null) {
+            for (int i = 0; DEFAULT_PREVIEW_UUIDS[slot] == null; i++) {
+                UUID id = UUID.nameUUIDFromBytes(("crazyphone:preview:" + i).getBytes(StandardCharsets.UTF_8));
+                int hash = id.hashCode();
+                if (Math.floorMod(hash, 18) == (alex ? 0 : 15))
+                    DEFAULT_PREVIEW_UUIDS[slot] = id;
+            }
+        }
+        return DEFAULT_PREVIEW_UUIDS[slot];
     }
 
     // 26.2 made Entity#getId() throw ("Tried to access entity ID before ID assignment") while the id is still
