@@ -58,10 +58,6 @@ public class CrazyPhoneContactInfoScreenScreen extends CrazyPhoneDefaultScreenSc
 	Button button_ajouter;
 
     private static final String[] defaultNames = {"Steve", "Alex"};
-    private static final UUID[] defaultUUIDs = {
-        UUID.fromString("792d387e-73d9-4906-9e6f-b8a84c887043"), // Steve
-        UUID.fromString("2d5111f6-77fb-4a25-ba72-b6c6648ec801")  // Alex
-    };
 	private Player fakePlayer;
 	private String currentName;
 	private UUID currentUUID;
@@ -134,7 +130,8 @@ public class CrazyPhoneContactInfoScreenScreen extends CrazyPhoneDefaultScreenSc
 	private void createGuiDefaultFakePlayer() {
 		int randomIndex = new Random().nextInt(defaultNames.length);
         currentName = defaultNames[randomIndex];
-        currentUUID = defaultUUIDs[randomIndex];
+        // Never a real account's UUID: mods would dress the preview with that stranger's look (issue #6).
+        currentUUID = fr.lordfinn.crazyphone.client.FakePlayerPreview.defaultPreviewUuid(randomIndex == 1);
 		createGuiFakePlayer(currentName, currentUUID, false);
 	}
 
