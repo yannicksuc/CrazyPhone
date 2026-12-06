@@ -84,6 +84,11 @@ public class CrazyPhonePhotoFrameEntity extends Entity {
     // tryPlace's own comment.
     private static final EntityDataAccessor<Integer> DATA_ROTATION =
             SynchedEntityData.defineId(CrazyPhonePhotoFrameEntity.class, EntityDataSerializers.INT);
+    /** Save key of the quarter turns. Never "Rotation": that one is vanilla's own yaw/pitch list on every entity,
+     * and writing an int over it made every load log "Failed to decode value ... from field 'Rotation'" (issue #9). */
+    public static final String ROTATION_KEY = "PhotoRotation";
+    /** Where saves up to 1.8.1 kept the quarter turns: read once for old frames, never written again. */
+    private static final String LEGACY_ROTATION_KEY = "Rotation";
     // When true, the photo renders at full brightness regardless of the actual block/sky light at its own
     // position - "ajoute un bouton toggle... pour activer/désactiver le calcul de la lumière... et afficher
     // l'image en fullbright" (live request), a deliberate escape hatch for a placement where the corrected
@@ -849,7 +854,14 @@ public class CrazyPhonePhotoFrameEntity extends Entity {
         this.entityData.set(DATA_POS_U, Math.max(0, fr.lordfinn.crazyphone.utils.NbtCompat.getInt(tag, "PosU", DEFAULT_SIZE_UNITS / 2)));
         this.entityData.set(DATA_NEG_V, Math.max(0, fr.lordfinn.crazyphone.utils.NbtCompat.getInt(tag, "NegV", DEFAULT_SIZE_UNITS / 2)));
         this.entityData.set(DATA_POS_V, Math.max(0, fr.lordfinn.crazyphone.utils.NbtCompat.getInt(tag, "PosV", DEFAULT_SIZE_UNITS / 2)));
-        this.entityData.set(DATA_ROTATION, Math.floorMod(fr.lordfinn.crazyphone.utils.NbtCompat.getInt(tag, "Rotation", 0), 4));
+        // Issue #9: older saves kept the quarter turns under vanilla's own "Rotation" key (yaw/pitch list),
+        // overwriting it. Read the new key first, the legacy int only when it really is a number.
+        int quarterTurns = 0;
+        if (tag.contains(ROTATION_KEY))
+            quarterTurns = fr.lordfinn.crazyphone.utils.NbtCompat.getInt(tag, ROTATION_KEY, 0);
+        else if (tag.get(LEGACY_ROTATION_KEY) instanceof net.minecraft.nbt.NumericTag legacy)
+            quarterTurns = legacy.getAsInt();
+        this.entityData.set(DATA_ROTATION, Math.floorMod(quarterTurns, 4));
         this.entityData.set(DATA_FULLBRIGHT, fr.lordfinn.crazyphone.utils.NbtCompat.getBoolean(tag, "Fullbright", false));
         this.entityData.set(DATA_FACE_OFFSET, fr.lordfinn.crazyphone.utils.NbtCompat.getInt(tag, "FaceOffset", UNSET_FACE_OFFSET));
         // A hand-edited or corrupt save can't leave a negative extent behind (clamped above) nor a zero-area
@@ -875,7 +887,7 @@ public class CrazyPhonePhotoFrameEntity extends Entity {
         tag.putInt("PosU", this.entityData.get(DATA_POS_U));
         tag.putInt("NegV", this.entityData.get(DATA_NEG_V));
         tag.putInt("PosV", this.entityData.get(DATA_POS_V));
-        tag.putInt("Rotation", this.entityData.get(DATA_ROTATION));
+        tag.putInt(ROTATION_KEY, this.entityData.get(DATA_ROTATION));
         tag.putBoolean("Fullbright", this.entityData.get(DATA_FULLBRIGHT));
         tag.putInt("FaceOffset", this.entityData.get(DATA_FACE_OFFSET));
     }
@@ -894,7 +906,10 @@ public class CrazyPhonePhotoFrameEntity extends Entity {
         this.entityData.set(DATA_POS_U, input.getIntOr("PosU", DEFAULT_SIZE_UNITS / 2));
         this.entityData.set(DATA_NEG_V, input.getIntOr("NegV", DEFAULT_SIZE_UNITS / 2));
         this.entityData.set(DATA_POS_V, input.getIntOr("PosV", DEFAULT_SIZE_UNITS / 2));
-        this.entityData.set(DATA_ROTATION, input.getIntOr("Rotation", 0));
+        // Issue #9: older saves kept the quarter turns under vanilla's own "Rotation" key (yaw/pitch list),
+        // overwriting it. Read the new key first, the legacy int only when the new one is absent.
+        int quarterTurns = input.getInt(ROTATION_KEY).orElseGet(() -> input.getIntOr(LEGACY_ROTATION_KEY, 0));
+        this.entityData.set(DATA_ROTATION, Math.floorMod(quarterTurns, 4));
         this.entityData.set(DATA_FULLBRIGHT, input.getBooleanOr("Fullbright", false));
         this.entityData.set(DATA_FACE_OFFSET, input.getIntOr("FaceOffset", UNSET_FACE_OFFSET));
         this.refreshDimensions();
@@ -914,7 +929,7 @@ public class CrazyPhonePhotoFrameEntity extends Entity {
         output.putInt("PosU", this.entityData.get(DATA_POS_U));
         output.putInt("NegV", this.entityData.get(DATA_NEG_V));
         output.putInt("PosV", this.entityData.get(DATA_POS_V));
-        output.putInt("Rotation", this.entityData.get(DATA_ROTATION));
+        output.putInt(ROTATION_KEY, this.entityData.get(DATA_ROTATION));
         output.putBoolean("Fullbright", this.entityData.get(DATA_FULLBRIGHT));
         output.putInt("FaceOffset", this.entityData.get(DATA_FACE_OFFSET));
     }

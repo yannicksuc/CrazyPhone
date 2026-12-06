@@ -198,6 +198,36 @@ public final class BenchRunner {
         return problems.length() == 0 ? "ok" : "FAILED: " + problems;
     }
 
+    /** Issue #9: a photo frame's save must leave vanilla's own "Rotation" (yaw/pitch list) alone, load back with no
+     * problem reported (the "Failed to decode value '0' from field 'Rotation'" warnings) and keep its quarter turns. */
+    private static String photoFrameSaveCheck(Minecraft mc) {
+        try {
+            var type = fr.lordfinn.crazyphone.init.ModEntities.PHOTO_FRAME.get();
+            fr.lordfinn.crazyphone.entity.CrazyPhonePhotoFrameEntity frame = new fr.lordfinn.crazyphone.entity.CrazyPhonePhotoFrameEntity(type, mc.level);
+            frame.setRotation(3);
+            fr.lordfinn.crazyphone.entity.CrazyPhonePhotoFrameEntity back = new fr.lordfinn.crazyphone.entity.CrazyPhonePhotoFrameEntity(type, mc.level);
+            //? if <1.21.10 {
+            net.minecraft.nbt.CompoundTag tag = frame.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            if (!(tag.get("Rotation") instanceof net.minecraft.nbt.ListTag))
+                return "FAILED: vanilla Rotation overwritten with " + tag.get("Rotation");
+            back.load(tag);
+            //?} else {
+            /*net.minecraft.world.level.storage.TagValueOutput output = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, mc.level.registryAccess());
+            frame.saveWithoutId(output);
+            net.minecraft.nbt.CompoundTag tag = output.buildResult();
+            if (!(tag.get("Rotation") instanceof net.minecraft.nbt.ListTag))
+                return "FAILED: vanilla Rotation overwritten with " + tag.get("Rotation");
+            net.minecraft.util.ProblemReporter.Collector problems = new net.minecraft.util.ProblemReporter.Collector();
+            back.load(net.minecraft.world.level.storage.TagValueInput.create(problems, mc.level.registryAccess(), tag));
+            if (!problems.isEmpty())
+                return "FAILED: load problems " + problems.getReport();
+            *///?}
+            return back.rotation() == 3 ? "ok" : "FAILED: quarter turns " + back.rotation() + " after reload";
+        } catch (Throwable t) {
+            return "FAILED: " + t;
+        }
+    }
+
     private static void finish(Minecraft mc) {
         done = true;
         devMouse = null;
@@ -210,6 +240,7 @@ public final class BenchRunner {
         REPORT.add("hook fake mouse: " + (devMouseHookRan ? "ran" : "DID NOT RUN"));
         REPORT.add("zoom cursor: " + (CursorEffects.devZoomCursorCreated() ? "created" : "NOT CREATED"));
         REPORT.add("preview profiles: " + previewProfilesCheck());
+        REPORT.add("photo frame save: " + photoFrameSaveCheck(mc));
         REPORT.add("done");
         try {
             Path dir = mc.gameDirectory.toPath().resolve("screenshots");
