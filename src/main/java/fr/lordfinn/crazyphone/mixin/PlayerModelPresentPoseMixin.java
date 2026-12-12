@@ -33,7 +33,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import fr.lordfinn.crazyphone.client.ICrazyPhonePresentingState;
 
-@Mixin(PlayerModel.class)
+// priority 2000 (default 1000): Not Enough Animations poses the arms in its own setupAnim RETURN injections;
+// a higher priority applies this mixin after it, so its TAIL callback runs last and the phone pose wins.
+@Mixin(value = PlayerModel.class, priority = 2000)
 public abstract class PlayerModelPresentPoseMixin {
 
     @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V",
