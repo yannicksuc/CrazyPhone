@@ -361,6 +361,7 @@ sourceSets.main {
         "fr/lordfinn/crazyphone/mixin/CrazyPhoneCapturePressMixin.java",
         "fr/lordfinn/crazyphone/mixin/CrazyPhoneCaptureEscapeMixin.java",
         "fr/lordfinn/crazyphone/client/CrazyPhonePresentPose.java",
+        "fr/lordfinn/crazyphone/client/CrazyPhoneAnimationModsCompat.java",
         "fr/lordfinn/crazyphone/client/ICrazyPhonePresentingState.java",
         "fr/lordfinn/crazyphone/mixin/LivingEntityRenderStateMixin.java",
         "fr/lordfinn/crazyphone/mixin/AvatarPresentPoseMixin.java",
