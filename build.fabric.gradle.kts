@@ -282,6 +282,7 @@ sourceSets.main {
             "fr/lordfinn/crazyphone/voicechat/VoicechatIntegration.java",
             // Fully loader-agnostic already - only the local mic-capture/OGG-encoding path, no networking.
             "fr/lordfinn/crazyphone/voicechat/VoiceMessageRecorder.java",
+            "fr/lordfinn/crazyphone/voicechat/VoicePcmRepair.java",
             // Real call routing (task #166 tail, completed) - SvcCallBridge only touches the cross-loader
             // voicechat-api, never a loader-specific type; CrazyPhoneVoicechatPlugin is discovered via the
             // "voicechat" entrypoint declared in fabric.mod.json (Fabric's SVC plugin loader doesn't scan for
@@ -325,6 +326,7 @@ sourceSets.main {
             "fr/lordfinn/crazyphone/network/CrazyPhoneMuteConversationMessage.java",
             "fr/lordfinn/crazyphone/network/VoiceMessageUploadPacket.java",
             "fr/lordfinn/crazyphone/network/VoiceMessageAudioRequestPacket.java",
+            "fr/lordfinn/crazyphone/voicechat/VoicePcmRepair.java",
             "fr/lordfinn/crazyphone/network/VoiceMessageStopPacket.java",
             // Task #162 (event subscriptions): /crazyphone command tree. "candidate program" leaf excluded
             // on Fabric (Camera-mod dependent, see ModCommands.java's own note); everything else identical.

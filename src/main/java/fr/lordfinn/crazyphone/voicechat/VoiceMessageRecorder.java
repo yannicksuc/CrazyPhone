@@ -157,17 +157,24 @@ public final class VoiceMessageRecorder {
     /** Stops capturing and returns the collected samples so far (little-endian 16-bit PCM, mono, 48kHz). */
     public static byte[] stopRecording() {
         recording = false;
-        closeDevice();
+        // The capture thread must be finished before the device is closed: closing it first let that thread
+        // call alcGetInteger / alcCaptureSamples on a freed device.
         joinCaptureThread();
+        closeDevice();
+        byte[] pcm;
         synchronized (buffer) {
-            return buffer.toByteArray();
+            pcm = buffer.toByteArray();
         }
+        int repaired = VoicePcmRepair.repairLittleEndian(pcm);
+        if (repaired > 0)
+            LOGGER.info("Voice message recording: {} OpenAL capture glitches repaired", repaired);
+        return pcm;
     }
 
     public static void discard() {
         recording = false;
-        closeDevice();
         joinCaptureThread();
+        closeDevice();
         buffer = new ByteArrayOutputStream();
     }
 
