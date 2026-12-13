@@ -48,6 +48,7 @@ public final class CrazyPhoneSelfiePose {
     public static int guiItemDepth;
 
     public static boolean isSelfieFraming(LivingEntity entity) {
+        CrazyPhoneAnimationModsCompat.ensureRegistered();
         if (guiItemDepth > 0)
             return false;
         if (entity == net.minecraft.client.Minecraft.getInstance().player)

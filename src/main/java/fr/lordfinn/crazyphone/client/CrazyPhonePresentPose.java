@@ -31,6 +31,8 @@ public final class CrazyPhonePresentPose {
     }
 
     public static boolean isPresenting(LivingEntity entity) {
+        // Every rendered player goes through here: registers the animation-mod compatibility hooks once.
+        CrazyPhoneAnimationModsCompat.ensureRegistered();
         if (!(entity instanceof Player player) || !player.isCrouching())
             return false;
         return isPhoto(player.getMainHandItem()) || isPhoto(player.getOffhandItem());

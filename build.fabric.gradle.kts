@@ -398,6 +398,7 @@ sourceSets.main {
             // third-person) instead of a separate render hook, so no Fabric-only mixin is needed for this
             // feature beyond the arm-pose one itself.
             "fr/lordfinn/crazyphone/client/CrazyPhonePresentPose.java",
+            "fr/lordfinn/crazyphone/client/CrazyPhoneAnimationModsCompat.java",
             "fr/lordfinn/crazyphone/mixin/PlayerPresentPoseMixin.java",
             // Selfie-mode arm pose (fixed tilt while framing a selfie in capture mode) - deliberately
             // separate from presenting above, see CrazyPhoneSelfiePose's own doc comment.
