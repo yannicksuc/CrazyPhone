@@ -130,6 +130,8 @@ public record VoiceMessageAudioRequestPacket(UUID voiceMessageId, float speed, i
             return;
 
         short[] pcm = bytesToPcm(entry.bytes());
+        // Also repairs messages recorded before the client-side fix (see VoicePcmRepair).
+        fr.lordfinn.crazyphone.voicechat.VoicePcmRepair.repair(pcm, pcm.length);
         int startSample = Math.max(0, Math.min(pcm.length, startTick * SAMPLE_RATE / 20));
         short[] fromStart = startSample == 0 ? pcm : java.util.Arrays.copyOfRange(pcm, startSample, pcm.length);
         float speed = speedIn <= 0 ? 1f : speedIn;
